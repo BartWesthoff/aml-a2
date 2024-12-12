@@ -59,6 +59,7 @@ class LCCV(VerticalModelEvaluator):
         prev_performance = None
         current_anchor = self.minimal_anchor
 
+        toReturn = None
         while current_anchor <= self.final_anchor:
             if prev_anchor is self.final_anchor:
                 break
@@ -70,9 +71,17 @@ class LCCV(VerticalModelEvaluator):
             if prev_anchor is not None:
                 optimistic = self.optimistic_extrapolation(prev_anchor, prev_performance, current_anchor, performance, self.final_anchor)
                 if optimistic >= best_so_far:
-                    break
+                    if not self.show_last_discarded:
+                        break
+                    elif toReturn is None:
+                        toReturn = evals
+                        evals = [toReturn[-1]]
 
             prev_anchor = current_anchor
             prev_performance = performance
             current_anchor = min(current_anchor * ratio, self.final_anchor)
+
+        if self.show_last_discarded and toReturn is not None:
+            self.discarded = evals
+            evals = toReturn
         return evals

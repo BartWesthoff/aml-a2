@@ -13,7 +13,7 @@ def parse_args():
     parser.add_argument('--config_space_file', type=str, default='lcdb_config_space_knn.json')
     parser.add_argument('--configurations_performance_file', type=str, default='config_performances_dataset-6.csv')
     # max_anchor_size: connected to the configurations_performance_file. The max value upon which anchors are sampled
-    parser.add_argument('--minimal_anchor', type=int, default=16)
+    parser.add_argument('--minimal_anchor', type=int, default=64)
     parser.add_argument('--max_anchor_size', type=int, default=16000)
     parser.add_argument('--num_iterations', type=int, default=50)
 
@@ -25,7 +25,7 @@ def run(args):
     df = pd.read_csv(args.configurations_performance_file)
     surrogate_model = SurrogateModel(config_space)
     surrogate_model.fit(df, True)
-    lccv = LCCV(surrogate_model, args.minimal_anchor, args.max_anchor_size)
+    lccv = LCCV(surrogate_model, args.minimal_anchor, args.max_anchor_size, True)
     best_so_far = None
     
 
@@ -38,30 +38,43 @@ def run(args):
         x_values = [i[0] for i in result]
         y_values = [i[1] for i in result]
         plt.plot(x_values, y_values, "-o")
+
+        if lccv.show_last_discarded and result[-1][0] is not lccv.final_anchor:
+            x_values = [result[-1][0]] + [i[0] for i in lccv.discarded]
+            y_values = [result[-1][1]] + [i[1] for i in lccv.discarded]
+            plt.plot(x_values, y_values, "--", color='gray')
+
     plt.savefig('lccv.png')
-    #plt.show()
 
     if args.max_anchor_size == 16000:
-        anchors = [64,128,256,512,1024,2048,4096,8192]
+        # actual anchors in dataset: 16,23,32,45,64,91,128,181,256,362,512,724,1024,1448,2048,2896,4096,5793,8192,11585,16000
+        anchors = [256,512,1024,2048,4096, 5793]
     elif args.max_anchor_size == 500:
-        anchors = [64,128,256]
+        # actual anchors in dataset: 16,23,32,45,64,91,128,181,256,362,500
+        anchors = [32, 91,128,256]
     else:
-        anchors = [64,128,256,512]
+        # actual anchors in dataset: 16,23,32,45,64,91,128,181,256,362,512,724,1024,1200
+        anchors = [64,128,256,512,724]
 
     plt.clf()
 
     best_so_far = None
-    ipl = IPL(args.minimal_anchor, args.max_anchor_size, surrogate_model, anchors)
+    ipl = IPL(args.minimal_anchor, args.max_anchor_size, surrogate_model, anchors, True)
     for idx in range(args.num_iterations):
         theta_new = dict(config_space.sample_configuration())
         result = ipl.evaluate_model(best_so_far, theta_new)
         final_result = result[-1][1]
-        #print(final_result)
         if best_so_far is None or final_result < best_so_far:
             best_so_far = final_result
         x_values = [i[0] for i in result]
         y_values = [i[1] for i in result]
         plt.plot(x_values, y_values, "-o")
+
+        if ipl.show_last_discarded and result[-1][0] is not ipl.final_anchor:
+            x_values = [result[-1][0]] + [ipl.discarded_result[0]]
+            y_values = [result[-1][1]] + [ipl.discarded_result[1]]
+            plt.plot(x_values, y_values, "--", color='gray')
+
     plt.savefig('ipl.png')
 
 

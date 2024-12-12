@@ -7,7 +7,7 @@ import typing
 
 class VerticalModelEvaluator(ABC):
 
-    def __init__(self, surrogate_model: Pipeline, minimal_anchor: int, final_anchor: int) -> None:
+    def __init__(self, surrogate_model: Pipeline, minimal_anchor: int, final_anchor: int, show_last_discarded=False) -> None:
         """
         Initialises the vertical model evaluator. Take note of what the arguments are
         
@@ -18,6 +18,7 @@ class VerticalModelEvaluator(ABC):
         self.surrogate_model = surrogate_model
         self.minimal_anchor = minimal_anchor
         self.final_anchor = final_anchor
+        self.show_last_discarded = show_last_discarded
 
     def evaluate_model(self, best_so_far: float, configuration: typing.Dict) -> typing.List[float]:
         raise NotImplemented()
