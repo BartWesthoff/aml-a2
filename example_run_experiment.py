@@ -6,8 +6,8 @@ import pandas as pd
 from lccv import LCCV
 from ipl import IPL
 from surrogate_model import SurrogateModel
-
-
+import os
+import numpy as np
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument('--config_space_file', type=str, default='lcdb_config_space_knn.json')
@@ -21,13 +21,19 @@ def parse_args():
 
 
 def run(args):
+    if args.configurations_performance_file == 'all':
+        # list all files that start with config_performances_dataset
+        files = [f for f in os.listdir('.') if os.path.isfile(f) and f.startswith('config_performances_dataset')]
+        for file in files:
+            args.configurations_performance_file = file
+            run(args)
     config_space = ConfigSpace.ConfigurationSpace.from_json(args.config_space_file)
     df = pd.read_csv(args.configurations_performance_file)
     surrogate_model = SurrogateModel(config_space)
     surrogate_model.fit(df, True)
     lccv = LCCV(surrogate_model, args.minimal_anchor, args.max_anchor_size, True)
     best_so_far = None
-    
+    filename = args.configurations_performance_file.split('.')[0]
 
     for idx in range(args.num_iterations):
         theta_new = dict(config_space.sample_configuration())
@@ -43,8 +49,7 @@ def run(args):
             x_values = [result[-1][0]] + [i[0] for i in lccv.discarded]
             y_values = [result[-1][1]] + [i[1] for i in lccv.discarded]
             plt.plot(x_values, y_values, "--", color='gray')
-
-    plt.savefig('lccv.png')
+    plt.savefig(f'lccv_{filename}.png')
 
     if args.max_anchor_size == 16000:
         # actual anchors in dataset: 16,23,32,45,64,91,128,181,256,362,512,724,1024,1448,2048,2896,4096,5793,8192,11585,16000
@@ -75,12 +80,12 @@ def run(args):
             y_values = [result[-1][1]] + [ipl.discarded_result[1]]
             plt.plot(x_values, y_values, "--", color='gray')
 
-    plt.savefig('ipl.png')
+    plt.savefig(f'ipl_{filename}.png')
 
 
 
 if __name__ == '__main__':
     root = logging.getLogger()
     root.setLevel(logging.INFO)
-
+    np.random.seed(42)
     run(parse_args())
