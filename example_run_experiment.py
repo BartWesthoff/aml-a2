@@ -26,12 +26,20 @@ def run(args):
         files = [f for f in os.listdir('.') if os.path.isfile(f) and f.startswith('config_performances_dataset')]
         for file in files:
             args.configurations_performance_file = file
+            if file.endswith('6.csv'):
+                args.max_anchor_size = 16000
+            elif file.endswith('11.csv'):
+                args.max_anchor_size = 500
+            else:
+                args.max_anchor_size = 1200
             run(args)
+            plt.clf()
+        return
     config_space = ConfigSpace.ConfigurationSpace.from_json(args.config_space_file)
     df = pd.read_csv(args.configurations_performance_file)
     surrogate_model = SurrogateModel(config_space)
     surrogate_model.fit(df, True)
-    lccv = LCCV(surrogate_model, args.minimal_anchor, args.max_anchor_size, True)
+    lccv = LCCV(surrogate_model, args.minimal_anchor, args.max_anchor_size, show_last_discarded=True)
     best_so_far = None
     filename = args.configurations_performance_file.split('.')[0]
 
@@ -49,6 +57,13 @@ def run(args):
             x_values = [result[-1][0]] + [i[0] for i in lccv.discarded]
             y_values = [result[-1][1]] + [i[1] for i in lccv.discarded]
             plt.plot(x_values, y_values, "--", color='gray')
+    plt.ylabel('Error')
+    plt.xlabel('Anchor size')
+    plt.title(f'LCCV {filename}')
+    if lccv.show_last_discarded:
+        plt.legend(['LCCV', 'Discarded'])
+    else:
+        plt.legend(['LCCV'])
     plt.savefig(f'lccv_{filename}.png')
 
     if args.max_anchor_size == 16000:
@@ -64,7 +79,7 @@ def run(args):
     plt.clf()
 
     best_so_far = None
-    ipl = IPL(args.minimal_anchor, args.max_anchor_size, surrogate_model, anchors, True)
+    ipl = IPL(args.minimal_anchor, args.max_anchor_size, surrogate_model, anchors, show_last_discarded=True)
     for idx in range(args.num_iterations):
         theta_new = dict(config_space.sample_configuration())
         result = ipl.evaluate_model(best_so_far, theta_new)
@@ -79,6 +94,13 @@ def run(args):
             x_values = [result[-1][0]] + [ipl.discarded_result[0]]
             y_values = [result[-1][1]] + [ipl.discarded_result[1]]
             plt.plot(x_values, y_values, "--", color='gray')
+    plt.ylabel('Error')
+    plt.xlabel('Anchor size')
+    plt.title(f'IPL {filename}')
+    if ipl.show_last_discarded:
+        plt.legend(['IPL', 'Discarded'])
+    else:
+        plt.legend(['IPL'])
 
     plt.savefig(f'ipl_{filename}.png')
 

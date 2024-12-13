@@ -7,6 +7,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error, r2_score
 from sklearn.pipeline import Pipeline
 import pandas as pd
+from scipy.stats import spearmanr
 
 
 class SurrogateModel:
@@ -51,6 +52,8 @@ class SurrogateModel:
         if verbose:
             print(f'MSE: {mean_squared_error(y_test, y_pred)}')
             print(f'R2: {r2_score(y_test, y_pred)}')
+            spearman = spearmanr(y_test, y_pred)
+            print(f'Spearman: {spearman.correlation} (p-value: {spearman.pvalue})')
 
 
     def predict(self, theta_new):

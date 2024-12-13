@@ -33,7 +33,6 @@ class IPL(VerticalModelEvaluator):
         if (best_so_far is not None) and (predicted_performance < best_so_far) :
             configuration['anchor_size'] = self.final_anchor
             full_performance = self.surrogate_model.predict(configuration)
-            print(f"Predicted performance: {predicted_performance}; Actual performance: {full_performance}; Best so far: {best_so_far}")
 
             results = list(zip(self.anchors, predictions))
             results.append((self.final_anchor, full_performance))
