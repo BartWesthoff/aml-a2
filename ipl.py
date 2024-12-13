@@ -8,9 +8,9 @@ class IPL(VerticalModelEvaluator):
     def __init__(self, minimal_anchor: int, final_anchor: int, surrogate_model: Pipeline, anchors, show_last_discarded=False):
         super().__init__(surrogate_model, minimal_anchor, final_anchor, show_last_discarded)
         self.anchors = anchors
-        
+    
     def inversePowerLaw(self, x, k, n):
-        return k / ((x ** n) + 0.0000001)
+        return k / ((x ** n) + 1E-9)
     
     def fit(self, x, y):
         params, _ = curve_fit(self.inversePowerLaw, x, y)
