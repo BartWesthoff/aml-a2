@@ -25,8 +25,10 @@ class LCCV(VerticalModelEvaluator):
         optimistic extrapolation
         :return: The optimistic extrapolation of the performance
         """
-        slope = (current_performance - previous_performance) / (current_anchor - previous_anchor)
-        extrapolated = previous_performance + slope * (target_anchor - previous_anchor)
+
+        slope = (previous_performance - current_performance) / (previous_anchor - current_anchor)
+        extrapolated = current_performance + (target_anchor - current_anchor) * slope
+
         return extrapolated
     
     
